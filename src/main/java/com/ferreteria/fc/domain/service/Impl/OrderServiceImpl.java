@@ -439,10 +439,10 @@ public class OrderServiceImpl implements OrderService {
         order.setCustomerBusinessName(cleanOptional(request.getCustomerBusinessName()));
         order.setCustomerGiro(cleanOptional(request.getCustomerGiro()));
         order.setCustomerEmail(cleanOptional(request.getCustomerEmail()));
-        order.setPhone(request.getPhone());
-        order.setAddress(request.getAddress());
-        order.setCity(request.getCity());
-        order.setCommune(request.getCommune());
+        order.setPhone(cleanOptional(request.getPhone()));
+        order.setAddress(cleanOptional(request.getAddress()));
+        order.setCity(cleanOptional(request.getCity()));
+        order.setCommune(cleanOptional(request.getCommune()));
         order.setDeliveryDate(request.getDeliveryDate());
 
         if (request.getPaymentMethod() != null
@@ -545,13 +545,13 @@ public class OrderServiceImpl implements OrderService {
         if (request.getCustomerBusinessName() != null) order.setCustomerBusinessName(cleanOptional(request.getCustomerBusinessName()));
         if (request.getCustomerGiro() != null) order.setCustomerGiro(cleanOptional(request.getCustomerGiro()));
         if (request.getCustomerEmail() != null) order.setCustomerEmail(cleanOptional(request.getCustomerEmail()));
-        if (request.getPhone() != null) order.setPhone(request.getPhone());
+        if (request.getPhone() != null) order.setPhone(cleanOptional(request.getPhone()));
         if (request.getAddress() != null) {
-            order.setAddress(request.getAddress());
+            order.setAddress(cleanOptional(request.getAddress()));
             order.setWazeLink(isBlank(request.getAddress()) ? null : WazeUtils.generateLink(request.getAddress()));
         }
-        if (request.getCity() != null) order.setCity(request.getCity());
-        if (request.getCommune() != null) order.setCommune(request.getCommune());
+        if (request.getCity() != null) order.setCity(cleanOptional(request.getCity()));
+        if (request.getCommune() != null) order.setCommune(cleanOptional(request.getCommune()));
         if (request.getPaymentMethod() != null
                 && order.getPaymentStatus() != PaymentStatus.PENDING
                 && request.getPaymentMethod() != order.getPaymentMethod()) {
