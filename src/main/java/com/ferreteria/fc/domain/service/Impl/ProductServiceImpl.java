@@ -6,6 +6,7 @@ import com.ferreteria.fc.domain.dto.request.PatchProductRequest;
 import com.ferreteria.fc.domain.dto.request.UpdateProductRequest;
 import com.ferreteria.fc.domain.dto.response.ProductResponse;
 import com.ferreteria.fc.domain.repository.ProductRepository;
+import com.ferreteria.fc.domain.repository.PurchaseItemRepository;
 import com.ferreteria.fc.domain.repository.BrandRepository;
 import com.ferreteria.fc.persistence.entity.Brand;
 import com.ferreteria.fc.domain.repository.ProductUnitRepository;
@@ -38,6 +39,7 @@ import java.math.BigDecimal;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
     private final BrandRepository brandRepository;
     private final ProductStockRepository productStockRepository;
     private final StoreRepository storeRepository;
@@ -50,6 +52,7 @@ public class ProductServiceImpl implements ProductService {
 
     public ProductServiceImpl(
             ProductRepository productRepository,
+            PurchaseItemRepository purchaseItemRepository,
             BrandRepository brandRepository,
             ProductStockRepository productStockRepository,
             StoreRepository storeRepository,
@@ -65,6 +68,7 @@ public class ProductServiceImpl implements ProductService {
         this.brandRepository = brandRepository;
         this.storeRepository = storeRepository;
         this.productRepository = productRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
         this.productMapper = productMapper;
         this.unitOfMeasureRepository = unitOfMeasureRepository;
         this.productUnitRepository = productUnitRepository;
@@ -528,6 +532,13 @@ public class ProductServiceImpl implements ProductService {
         response.setStockMinimo(
                 productStock != null ? productStock.getStockMinimo() : BigDecimal.ZERO
         );
+
+        purchaseItemRepository.findLatestReceivedByProductId(product.getId(), org.springframework.data.domain.PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .ifPresent(item -> response.setPurchaseCostNetBaseUnit(
+                        item.getUnitPurchasePrice().divide(item.getConversionFactorSnapshot(), 4, java.math.RoundingMode.HALF_UP)
+                ));
 
         return response;
     }
