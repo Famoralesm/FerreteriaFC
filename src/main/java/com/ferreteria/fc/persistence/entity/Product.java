@@ -42,6 +42,9 @@ public class Product {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal price;
 
+    @Column(name = "target_profit_percentage", precision = 8, scale = 4)
+    private BigDecimal targetProfitPercentage;
+
     @Column(name = "wholesale_price", precision = 12, scale = 2)
     private BigDecimal wholesalePrice;
 
