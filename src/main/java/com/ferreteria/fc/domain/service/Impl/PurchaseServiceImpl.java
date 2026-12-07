@@ -443,7 +443,7 @@ public class PurchaseServiceImpl implements PurchaseService {
                     .divide(latestPurchaseItem.getConversionFactorSnapshot(), 6, RoundingMode.HALF_UP);
             BigDecimal saleNet = costNetBaseUnit.multiply(
                     BigDecimal.ONE.add(targetPercentage.divide(new BigDecimal("100"), 8, RoundingMode.HALF_UP)));
-            BigDecimal saleGross = saleNet.multiply(new BigDecimal("1.19")).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal saleGross = saleNet.multiply(new BigDecimal("1.19")).setScale(0, RoundingMode.HALF_UP);
             product.setPrice(saleGross);
             productRepository.save(product);
             auditLogService.recordForCurrentUser(
