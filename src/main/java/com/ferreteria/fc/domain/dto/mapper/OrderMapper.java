@@ -101,6 +101,7 @@ public class OrderMapper {
                             .unitName(item.getUnitNameSnapshot())
                             .conversionFactor(factor)
                             .quantityInBaseUnit(quantity.multiply(factor))
+                            .costPriceSnapshot(item.getCostPriceSnapshot())
                             .unitPrice(item.getUnitPrice())
                             .totalPrice(item.getTotalPrice())
                             .wholesaleApplied(item.isWholesaleApplied())
