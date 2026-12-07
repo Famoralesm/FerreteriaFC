@@ -33,6 +33,7 @@ public class PurchaseServiceImpl implements PurchaseService {
     private static final String TIPO_REFERENCIA_COMPRA = "PURCHASE";
 
     private final PurchaseRepository purchaseRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
     private final SupplierRepository supplierRepository;
     private final StoreRepository storeRepository;
     private final ProductRepository productRepository;
@@ -44,6 +45,7 @@ public class PurchaseServiceImpl implements PurchaseService {
 
     public PurchaseServiceImpl(
             PurchaseRepository purchaseRepository,
+            PurchaseItemRepository purchaseItemRepository,
             SupplierRepository supplierRepository,
             StoreRepository storeRepository,
             ProductRepository productRepository,
@@ -54,6 +56,7 @@ public class PurchaseServiceImpl implements PurchaseService {
             AuditLogService auditLogService
     ) {
         this.purchaseRepository = purchaseRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
         this.supplierRepository = supplierRepository;
         this.storeRepository = storeRepository;
         this.productRepository = productRepository;
@@ -423,6 +426,33 @@ public class PurchaseServiceImpl implements PurchaseService {
         purchase.setStatus(PurchaseStatus.RECEIVED);
         purchase.setReceivedBy(usuario);
         purchase.setReceivedAt(LocalDateTime.now());
+
+        // Recalcula el precio de venta en unidad base si el producto tiene porcentaje objetivo configurado.
+        for (Long productId : cantidadesPorProducto.keySet()) {
+            Product product = productRepository.findByIdForUpdate(productId)
+                    .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + productId));
+            BigDecimal targetPercentage = product.getTargetProfitPercentage();
+            if (targetPercentage == null) continue;
+
+            PurchaseItem latestPurchaseItem = purchaseItemRepository
+                    .findLatestReceivedByProductId(productId, org.springframework.data.domain.PageRequest.of(0, 1))
+                    .stream().findFirst()
+                    .orElseThrow(() -> new IllegalStateException("No se pudo determinar el costo neto recibido de " + product.getSku()));
+            BigDecimal previousPrice = product.getPrice();
+            BigDecimal costNetBaseUnit = latestPurchaseItem.getUnitPurchasePrice()
+                    .divide(latestPurchaseItem.getConversionFactorSnapshot(), 6, RoundingMode.HALF_UP);
+            BigDecimal saleNet = costNetBaseUnit.multiply(
+                    BigDecimal.ONE.add(targetPercentage.divide(new BigDecimal("100"), 8, RoundingMode.HALF_UP)));
+            BigDecimal saleGross = saleNet.multiply(new BigDecimal("1.19")).setScale(2, RoundingMode.HALF_UP);
+            product.setPrice(saleGross);
+            productRepository.save(product);
+            auditLogService.recordForCurrentUser(
+                    "PRODUCTS", "PRODUCT", product.getId().toString(), "PRICE_RECALCULATED", null,
+                    Map.of("price", previousPrice, "targetProfitPercentage", targetPercentage),
+                    Map.of("price", saleGross, "targetProfitPercentage", targetPercentage),
+                    "Precio recalculado al recibir compra #" + purchaseId, "PURCHASE_RECEIPT"
+            );
+        }
 
         Purchase saved = purchaseRepository.save(purchase);
         auditLogService.record(
