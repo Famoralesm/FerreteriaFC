@@ -7,6 +7,7 @@ import com.ferreteria.fc.domain.dto.request.UpdateProductRequest;
 import com.ferreteria.fc.domain.dto.response.ProductResponse;
 import com.ferreteria.fc.domain.repository.ProductRepository;
 import com.ferreteria.fc.domain.repository.PurchaseItemRepository;
+import com.ferreteria.fc.domain.repository.PurchaseItemRepository;
 import com.ferreteria.fc.domain.repository.BrandRepository;
 import com.ferreteria.fc.persistence.entity.Brand;
 import com.ferreteria.fc.domain.repository.ProductUnitRepository;
@@ -40,6 +41,7 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final PurchaseItemRepository purchaseItemRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
     private final BrandRepository brandRepository;
     private final ProductStockRepository productStockRepository;
     private final StoreRepository storeRepository;
@@ -68,6 +70,7 @@ public class ProductServiceImpl implements ProductService {
         this.brandRepository = brandRepository;
         this.storeRepository = storeRepository;
         this.productRepository = productRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productMapper = productMapper;
         this.unitOfMeasureRepository = unitOfMeasureRepository;
