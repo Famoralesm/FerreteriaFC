@@ -96,6 +96,7 @@ public class ProductServiceImpl implements ProductService {
                 .name(request.getName())
                 .description(request.getDescription())
                 .price(request.getPrice())
+                .targetProfitPercentage(request.getTargetProfitPercentage())
                 .wholesalePrice(request.getWholesalePrice())
                 .wholesaleMinQuantity(request.getWholesaleMinQuantity())
                 .minimumSaleQuantity(request.getMinimumSaleQuantity() != null ? request.getMinimumSaleQuantity() : BigDecimal.ONE)
@@ -202,6 +203,7 @@ public class ProductServiceImpl implements ProductService {
         product.setName(request.getName());
         product.setDescription(request.getDescription());
         product.setPrice(request.getPrice());
+        product.setTargetProfitPercentage(request.getTargetProfitPercentage());
         product.setWholesalePrice(request.getWholesalePrice());
         product.setWholesaleMinQuantity(request.getWholesaleMinQuantity());
         product.setMinimumSaleQuantity(request.getMinimumSaleQuantity() != null ? request.getMinimumSaleQuantity() : BigDecimal.ONE);
@@ -271,6 +273,9 @@ public class ProductServiceImpl implements ProductService {
 
         if (request.getPrice() != null) {
             product.setPrice(request.getPrice());
+        }
+        if (request.getTargetProfitPercentage() != null) {
+            product.setTargetProfitPercentage(request.getTargetProfitPercentage());
         }
 
         if (request.getWholesalePrice() != null) {
@@ -492,6 +497,7 @@ public class ProductServiceImpl implements ProductService {
         values.put("sku", product.getSku());
         values.put("name", product.getName());
         values.put("price", product.getPrice());
+        values.put("targetProfitPercentage", product.getTargetProfitPercentage());
         values.put("wholesalePrice", product.getWholesalePrice());
         values.put("wholesaleMinQuantity", product.getWholesaleMinQuantity());
         values.put("active", product.getActive());
