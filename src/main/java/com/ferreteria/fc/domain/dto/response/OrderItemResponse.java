@@ -18,6 +18,7 @@ public class OrderItemResponse {
     private String unitName;
     private BigDecimal conversionFactor;
     private BigDecimal quantityInBaseUnit;
+    private BigDecimal costPriceSnapshot;
     private BigDecimal unitPrice;
     private BigDecimal totalPrice;
     private Boolean wholesaleApplied;
