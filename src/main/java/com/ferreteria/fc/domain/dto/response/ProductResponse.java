@@ -22,6 +22,8 @@ public class ProductResponse {
 
     private BigDecimal price;
 
+    private BigDecimal targetProfitPercentage;
+
     private BigDecimal wholesalePrice;
 
     private BigDecimal wholesaleMinQuantity;
