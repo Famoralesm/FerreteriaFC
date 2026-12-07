@@ -204,12 +204,19 @@ public class CustomerServiceImpl implements CustomerService {
         Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
 
+        if (!Boolean.TRUE.equals(customer.getActivo())) {
+            return;
+        }
+
+        customer.setActivo(false);
+        Customer deactivated = customerRepository.save(customer);
+
         auditLogService.recordForCurrentUser(
-                "CUSTOMERS", "CUSTOMER", id.toString(), "DELETED", null,
-                Map.of("exists", true, "nombre", customer.getNombre()), Map.of("deleted", true),
-                "Cliente eliminado", "WEB"
+                "CUSTOMERS", "CUSTOMER", id.toString(), "DEACTIVATED", null,
+                Map.of("active", true, "nombre", customer.getNombre()),
+                Map.of("active", false, "nombre", deactivated.getNombre()),
+                "Cliente desactivado; se conservan sus datos históricos", "WEB"
         );
-        customerRepository.delete(customer);
     }
 
     private String normalizarRut(String rut) {
