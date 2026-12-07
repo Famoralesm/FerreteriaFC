@@ -18,8 +18,21 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardResponse getDashboard() {
+        java.math.BigDecimal ventasNetas = dashboardRepository.getVentasNetasHoy();
+        java.math.BigDecimal costoVentas = dashboardRepository.getCostoVentasHoy();
+        java.math.BigDecimal utilidad = ventasNetas.subtract(costoVentas);
+        java.math.BigDecimal margen = ventasNetas.signum() <= 0
+                ? java.math.BigDecimal.ZERO
+                : utilidad.multiply(new java.math.BigDecimal("100"))
+                    .divide(ventasNetas, 2, java.math.RoundingMode.HALF_UP);
+
         return DashboardResponse.builder()
                 .ventasHoy(dashboardRepository.getVentasHoy())
+                .ventasNetasHoy(ventasNetas)
+                .costoVentasHoy(costoVentas)
+                .utilidadBrutaHoy(utilidad)
+                .margenBrutoHoy(margen)
+                .lineasSinCostoHoy(dashboardRepository.getLineasSinCostoHoy())
                 .pedidosPendientes(dashboardRepository.getPedidosPendientes())
                 .clientes(dashboardRepository.getClientes())
                 .productos(dashboardRepository.getProductos())
