@@ -350,7 +350,7 @@ public class OrderServiceImpl implements OrderService {
         boolean shouldExit = order.getStatus() == OrderStatus.IN_ROUTE
                 || order.getStatus() == OrderStatus.DELIVERED;
         boolean shouldReturn = order.getStatus() == OrderStatus.CANCELED
-                || order.getStatus() == OrderStatus.REJECTED;
+                || (order.getStatus() == OrderStatus.REJECTED && order.isRejectionProductsReturned());
         if (!shouldExit && !shouldReturn) return;
 
         Map<Long, BigDecimal> quantities = new LinkedHashMap<>();
