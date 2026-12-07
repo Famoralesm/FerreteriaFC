@@ -386,7 +386,9 @@ public class OrderServiceImpl implements OrderService {
                 inventoryService.registerExit(movement, user);
             } else if (shouldReturn && exitExists && !returnExists) {
                 movement.setTipoReferencia("ORDER_RETURN");
-                movement.setMotivo("Devolución de pedido " + order.getOrderNumber());
+                movement.setMotivo("Devolución de pedido " + order.getOrderNumber()
+                        + (order.getStatus() == OrderStatus.REJECTED && !isBlank(order.getRejectionReason())
+                        ? " - " + order.getRejectionReason() : ""));
                 inventoryService.registerReturn(movement, user);
             }
         }
@@ -647,9 +649,12 @@ public class OrderServiceImpl implements OrderService {
         if (order.getPaymentStatus() == PaymentStatus.PAID && !Boolean.TRUE.equals(moneyReturned)) {
             throw new IllegalArgumentException("Debes confirmar la devolución del dinero antes de rechazar el pedido pagado.");
         }
+        if (order.getPaymentStatus() != PaymentStatus.PAID && Boolean.TRUE.equals(moneyReturned)) {
+            throw new IllegalArgumentException("No corresponde confirmar una devolución de dinero si el pedido no estaba pagado.");
+        }
         order.setRejectionReason(reason.trim());
         order.setRejectionProductsReturned(true);
-        order.setRejectionMoneyReturned(Boolean.TRUE.equals(moneyReturned));
+        order.setRejectionMoneyReturned(order.getPaymentStatus() == PaymentStatus.PAID);
     }
 
     private void reversePaymentIfRequired(Order order, User user, OrderStatus newStatus) {
