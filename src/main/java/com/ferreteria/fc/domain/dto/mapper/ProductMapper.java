@@ -22,6 +22,7 @@ public class ProductMapper {
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())
+                .targetProfitPercentage(product.getTargetProfitPercentage())
                 .wholesalePrice(product.getWholesalePrice())
                 .wholesaleMinQuantity(product.getWholesaleMinQuantity())
                 .minimumSaleQuantity(product.getMinimumSaleQuantity())
