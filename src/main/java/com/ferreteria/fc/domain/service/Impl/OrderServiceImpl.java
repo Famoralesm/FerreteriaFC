@@ -658,6 +658,9 @@ public class OrderServiceImpl implements OrderService {
         if (isBlank(reason)) {
             throw new IllegalArgumentException("Debes indicar el motivo del rechazo.");
         }
+        if (reason.trim().length() > 450) {
+            throw new IllegalArgumentException("El motivo del rechazo no puede superar los 450 caracteres.");
+        }
         if (!Boolean.TRUE.equals(productsReturned)) {
             throw new IllegalArgumentException("Debes confirmar la recepción física de los productos.");
         }
