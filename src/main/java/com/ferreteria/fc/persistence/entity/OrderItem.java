@@ -40,6 +40,9 @@ public class OrderItem {
     @Column(name = "conversion_factor_snapshot", precision = 14, scale = 4)
     private BigDecimal conversionFactorSnapshot;
 
+    @Column(name = "cost_price_snapshot", precision = 15, scale = 4)
+    private BigDecimal costPriceSnapshot;
+
     private BigDecimal unitPrice;
 
     private BigDecimal totalPrice;
