@@ -57,4 +57,6 @@ public class ProductResponse {
     private String imageUrl;
 
     private BigDecimal stockMinimo;
+
+    private BigDecimal purchaseCostNetBaseUnit;
 }
