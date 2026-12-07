@@ -17,6 +17,7 @@ import com.ferreteria.fc.domain.repository.OrderRepository;
 import com.ferreteria.fc.domain.repository.InventoryMovementRepository;
 import com.ferreteria.fc.domain.repository.ProductRepository;
 import com.ferreteria.fc.domain.repository.ProductUnitRepository;
+import com.ferreteria.fc.domain.repository.PurchaseItemRepository;
 import com.ferreteria.fc.domain.repository.StoreRepository;
 import com.ferreteria.fc.domain.service.OrderService;
 import com.ferreteria.fc.domain.service.AuditLogService;
@@ -45,6 +46,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final ProductUnitRepository productUnitRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
     private final OrderMapper orderMapper;
     private final StoreRepository storeRepository;
     private final InventoryService inventoryService;
@@ -55,6 +57,7 @@ public class OrderServiceImpl implements OrderService {
             OrderRepository orderRepository,
             ProductRepository productRepository,
             ProductUnitRepository productUnitRepository,
+            PurchaseItemRepository purchaseItemRepository,
             OrderMapper orderMapper,
             StoreRepository storeRepository,
             InventoryService inventoryService,
@@ -64,6 +67,7 @@ public class OrderServiceImpl implements OrderService {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.productUnitRepository = productUnitRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
         this.orderMapper = orderMapper;
         this.storeRepository = storeRepository;
         this.inventoryService = inventoryService;
@@ -611,6 +615,17 @@ public class OrderServiceImpl implements OrderService {
         if (order.getTotalAmount() == null
                 || order.getTotalAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalStateException("El total del pedido debe ser mayor que cero para confirmar el pago");
+        }
+
+        for (OrderItem item : order.getItems()) {
+            if (item.getProduct() == null || item.getCostPriceSnapshot() != null) continue;
+            purchaseItemRepository.findLatestReceivedByProductId(
+                            item.getProduct().getId(), PageRequest.of(0, 1))
+                    .stream()
+                    .findFirst()
+                    .ifPresent(purchaseItem -> item.setCostPriceSnapshot(
+                            purchaseItem.getUnitPurchasePrice().divide(
+                                    purchaseItem.getConversionFactorSnapshot(), 4, java.math.RoundingMode.HALF_UP)));
         }
 
         order.setPaymentStatus(PaymentStatus.PAID);
