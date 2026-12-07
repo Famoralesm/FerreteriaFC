@@ -59,4 +59,6 @@ public class ProductResponse {
     private BigDecimal stockMinimo;
 
     private BigDecimal purchaseCostNetBaseUnit;
+
+    private BigDecimal purchaseCostNetBaseUnit;
 }
