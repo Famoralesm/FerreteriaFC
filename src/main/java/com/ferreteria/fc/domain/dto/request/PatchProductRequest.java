@@ -21,6 +21,9 @@ public class PatchProductRequest {
     @DecimalMin(value = "0.0", inclusive = true)
     private BigDecimal price;
 
+    @jakarta.validation.constraints.DecimalMin(value = "0.0", inclusive = true)
+    private BigDecimal targetProfitPercentage;
+
     @DecimalMin(value = "0.0", inclusive = true)
     private BigDecimal wholesalePrice;
 
