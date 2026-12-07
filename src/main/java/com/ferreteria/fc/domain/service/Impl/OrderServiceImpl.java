@@ -464,6 +464,10 @@ public class OrderServiceImpl implements OrderService {
                         "Para marcar el pedido como entregado, primero debes registrar el pago como recibido"
                 );
             }
+            if (request.getStatus() == OrderStatus.REJECTED) {
+                applyRejectionDetails(order, request.getRejectionReason(),
+                        request.getProductsReturned(), request.getMoneyReturned());
+            }
             order.setStatus(request.getStatus());
             order.setStatusChangedAt(LocalDateTime.now());
             reversePaymentIfRequired(order, user, request.getStatus());
