@@ -175,7 +175,8 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(List.of(
-                "http://localhost:4200"
+                "http://localhost:4200",
+                "https://overtone-septum-reformed.ngrok-free.dev"
         ));
 
         configuration.setAllowedMethods(List.of("*"));
@@ -191,5 +192,4 @@ public class SecurityConfig {
 
         return source;
     }
-
 }
