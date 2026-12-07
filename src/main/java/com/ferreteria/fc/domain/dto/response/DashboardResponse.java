@@ -14,6 +14,11 @@ import lombok.NoArgsConstructor;
 public class DashboardResponse {
 
     private BigDecimal ventasHoy;
+    private BigDecimal ventasNetasHoy;
+    private BigDecimal costoVentasHoy;
+    private BigDecimal utilidadBrutaHoy;
+    private BigDecimal margenBrutoHoy;
+    private Long lineasSinCostoHoy;
 
     private Long pedidosPendientes;
 
