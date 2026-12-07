@@ -723,6 +723,7 @@ public class OrderServiceImpl implements OrderService {
             values.put("quantity", item.getQuantity());
             values.put("presentation", item.getUnitNameSnapshot());
             values.put("conversionFactor", item.getConversionFactorSnapshot());
+            values.put("costPriceSnapshot", item.getCostPriceSnapshot());
             values.put("unitPrice", item.getUnitPrice());
             values.put("totalPrice", item.getTotalPrice());
             return values;
