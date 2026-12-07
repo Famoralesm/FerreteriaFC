@@ -628,25 +628,48 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponse(orderRepository.save(order));
     }
 
+    private void applyRejectionDetails(
+            Order order,
+            String reason,
+            Boolean productsReturned,
+            Boolean moneyReturned
+    ) {
+        if (isBlank(reason)) {
+            throw new IllegalArgumentException("Debes indicar el motivo del rechazo.");
+        }
+        if (!Boolean.TRUE.equals(productsReturned)) {
+            throw new IllegalArgumentException("Debes confirmar la recepción física de los productos.");
+        }
+        if (order.getPaymentStatus() == PaymentStatus.PAID && !Boolean.TRUE.equals(moneyReturned)) {
+            throw new IllegalArgumentException("Debes confirmar la devolución del dinero antes de rechazar el pedido pagado.");
+        }
+        order.setRejectionReason(reason.trim());
+        order.setRejectionProductsReturned(true);
+        order.setRejectionMoneyReturned(Boolean.TRUE.equals(moneyReturned));
+    }
+
     private void reversePaymentIfRequired(Order order, User user, OrderStatus newStatus) {
         boolean terminalStatus = newStatus == OrderStatus.CANCELED
                 || newStatus == OrderStatus.REJECTED;
 
-        if (terminalStatus && order.getPaymentStatus() == PaymentStatus.PAID) {
+        if (terminalStatus && order.getPaymentStatus() == PaymentStatus.PAID
+                && (newStatus != OrderStatus.REJECTED || order.isRejectionMoneyReturned())) {
             order.setPaymentStatus(PaymentStatus.REVERSED);
             order.setPaymentReversedAt(LocalDateTime.now());
             order.setPaymentReversedBy(user);
-            order.setPaymentReversalReason(newStatus.name());
+            String reason = newStatus == OrderStatus.REJECTED
+                    ? order.getRejectionReason() : newStatus.name();
+            order.setPaymentReversalReason(reason.length() > 100 ? reason.substring(0, 100) : reason);
             auditLogService.record(
                     "ORDERS", "ORDER", order.getId().toString(), "PAYMENT_REVERSED",
                     user, order.getStore(),
                     Map.of("paymentStatus", PaymentStatus.PAID.name()),
                     Map.of(
                             "paymentStatus", PaymentStatus.REVERSED.name(),
-                            "reason", newStatus.name(),
+                            "reason", reason,
                             "reversedAt", order.getPaymentReversedAt().toString()
                     ),
-                    "Pago del pedido " + order.getOrderNumber() + " revertido por " + newStatus.name(),
+                    "Pago del pedido " + order.getOrderNumber() + " reversado. Motivo: " + reason,
                     "WEB"
             );
         }
@@ -658,6 +681,9 @@ public class OrderServiceImpl implements OrderService {
         values.put("status", order.getStatus() != null ? order.getStatus().name() : null);
         values.put("paymentStatus", order.getPaymentStatus() != null ? order.getPaymentStatus().name() : null);
         values.put("paymentMethod", order.getPaymentMethod() != null ? order.getPaymentMethod().name() : null);
+        values.put("rejectionReason", order.getRejectionReason());
+        values.put("rejectionProductsReturned", order.isRejectionProductsReturned());
+        values.put("rejectionMoneyReturned", order.isRejectionMoneyReturned());
         values.put("totalAmount", order.getTotalAmount());
         values.put("deliveryDate", order.getDeliveryDate() != null ? order.getDeliveryDate().toString() : null);
         values.put("itemCount", order.getItems() != null ? order.getItems().size() : 0);
