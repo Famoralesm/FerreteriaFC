@@ -127,6 +127,17 @@ public class Order {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
+    @Column(name = "rejection_products_returned", nullable = false)
+    @Builder.Default
+    private boolean rejectionProductsReturned = false;
+
+    @Column(name = "rejection_money_returned", nullable = false)
+    @Builder.Default
+    private boolean rejectionMoneyReturned = false;
+
     @Column(name = "status_changed_at")
     private LocalDateTime statusChangedAt;
 }
