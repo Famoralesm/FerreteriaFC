@@ -31,6 +31,9 @@ public class OrderResponse {
     private LocalDateTime paymentReversedAt;
     private UserResponse paymentReversedBy;
     private String paymentReversalReason;
+    private String rejectionReason;
+    private boolean rejectionProductsReturned;
+    private boolean rejectionMoneyReturned;
     private OrderStatus status;
     private String notes;
     private BigDecimal totalAmount;
