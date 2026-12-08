@@ -43,6 +43,12 @@ public class UpdateOrderRequest {
 
     private OrderStatus status;
 
+    private String rejectionReason;
+
+    private Boolean productsReturned;
+
+    private Boolean moneyReturned;
+
     private String notes;
 
     private List<OrderItemRequest> items;
