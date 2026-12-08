@@ -41,7 +41,6 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final PurchaseItemRepository purchaseItemRepository;
-    private final PurchaseItemRepository purchaseItemRepository;
     private final BrandRepository brandRepository;
     private final ProductStockRepository productStockRepository;
     private final StoreRepository storeRepository;

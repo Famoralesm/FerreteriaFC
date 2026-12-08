@@ -62,5 +62,4 @@ public class ProductResponse {
 
     private BigDecimal purchaseCostNetBaseUnit;
 
-    private BigDecimal purchaseCostNetBaseUnit;
 }
