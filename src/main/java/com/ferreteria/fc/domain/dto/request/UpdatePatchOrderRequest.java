@@ -37,4 +37,10 @@ public class UpdatePatchOrderRequest {
     private String notes;
 
     private OrderStatus status;
+
+    private String rejectionReason;
+
+    private Boolean productsReturned;
+
+    private Boolean moneyReturned;
 }
