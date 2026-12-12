@@ -1,16 +1,17 @@
 # Contrato de integración: FerreteríaFC → Ferretería-DTE
 
-**Versión:** 1.1  
-**Estado:** contrato técnico propuesto para revisión; todavía no habilita emisión tributaria.  
-**Alcance:** exclusivamente boletas electrónicas tipo 39 (afecta) y tipo 41 (exenta/no afecta). No incluye facturas.
+**Versión:** 1.2  
+**Estado:** contrato técnico propuesto; no habilita emisión tributaria por sí solo.  
+**Alcance inicial:** boletas electrónicas afectas tipo 39. El tipo 41 y líneas exentas quedan fuera del primer flujo operativo, aunque podrán incorporarse en una versión posterior. No incluye facturas.
 
 ## 1. Responsabilidades
 
 ### FerreteríaFC
 
-- Mantiene el registro comercial, el pedido de origen, la sucursal de origen, los datos del receptor y las líneas vendidas.
-- Conserva una fotografía histórica de cada línea: descripción, SKU cuando exista, unidad, cantidad, precio y afectación tributaria aplicada al momento de la venta.
-- Solicita la emisión y consulta el resultado usando el identificador de operación entregado por DTE.
+- Mantiene el registro comercial, pedido de origen, sucursal de origen, datos disponibles del receptor y fotografía histórica de las líneas vendidas.
+- Conserva descripción, SKU, unidad, cantidad, precio final de venta y total de cada línea tal como se vendieron.
+- Solo permite solicitar emisión cuando el pedido está pagado y el registro comercial está vigente.
+- Solicita emisión y consulta el resultado con el identificador de operación DTE.
 - No asigna folios tributarios ni genera, firma o transmite XML/TED.
 
 ### Ferretería-DTE
@@ -18,26 +19,23 @@
 - Identifica al contribuyente emisor a partir de la credencial de integración autenticada.
 - Resuelve la sucursal tributaria mediante una asociación previamente configurada entre el cliente de integración y la sucursal de FerreteríaFC.
 - Valida receptor, tipo de boleta, líneas, precios y reglas tributarias.
-- Recalcula los montos; los totales enviados por FerreteríaFC son solo datos de contraste.
-- Persiste la solicitud, administra CAF/folios, genera XML/TED, firma, transmite al SII y mantiene la trazabilidad.
+- Recalcula neto, IVA y total; los totales enviados por FerreteríaFC son datos de contraste.
+- Persiste la solicitud, administra CAF/folios, genera XML/TED, firma, transmite al SII y mantiene trazabilidad.
 
-FerreteríaFC nunca enviará un RUT emisor como dato de autoridad. La API DTE no aceptará un RUT emisor ni un folio tributario proporcionado por el consumidor.
+FerreteríaFC nunca envía RUT emisor como dato de autoridad. La API DTE no acepta RUT emisor, CAF ni folio tributario proporcionado por el consumidor.
 
 ## 2. Autenticación e identificación del emisor
 
-La comunicación será servidor a servidor mediante HTTPS y un token de acceso de integración (Bearer), obtenido por credenciales de cliente.
+Comunicación servidor a servidor mediante HTTPS y token Bearer de integración.
 
-El token identifica un cliente de integración registrado en DTE. La configuración interna de DTE relaciona:
-
+El token identifica un cliente de integración registrado en DTE. DTE relaciona internamente:
 1. Cliente de integración autenticado.
 2. Contribuyente emisor autorizado para ese cliente.
-3. Identificador de sucursal de origen (storeId y, como apoyo, storeCode) con la sucursal tributaria configurada para ese contribuyente.
+3. storeId/storeCode de FerreteríaFC con la sucursal tributaria configurada.
 
-El cuerpo de la solicitud no contiene un objeto issuer. En particular, no se aceptan issuerRut, companyRut, cafId ni folio.
+El request no contiene issuer, issuerRut, companyRut, cafId ni folio. Si la sucursal no está asociada, está inactiva o carece de autorización/configuración, DTE rechaza la solicitud sin asignar folio.
 
-Si la sucursal no está asociada, está inactiva o no tiene autorización/configuración para emitir el tipo solicitado, DTE rechazará la solicitud sin asignar folio.
-
-## 3. Operación HTTP
+## 3. Operaciones HTTP
 
 ### Solicitar emisión
 
@@ -48,7 +46,7 @@ Idempotency-Key: ferreteriafc:commercial-invoice:125
 Content-Type: application/json
 ~~~
 
-El identificador estable se construye con el ID inmutable del registro comercial de FerreteríaFC. No usar el número visible ni un UUID nuevo en cada reintento.
+La clave se construye con el ID inmutable del registro comercial de FerreteríaFC. No se usa el número visible ni un UUID nuevo por reintento.
 
 ### Consultar operación
 
@@ -57,23 +55,23 @@ GET /api/v1/boletas/{dteOperationId}
 Authorization: Bearer <token-de-integracion>
 ~~~
 
-La respuesta inicial será HTTP 202 cuando DTE haya persistido y aceptado técnicamente la solicitud para procesamiento. HTTP 202 no significa que el SII haya aceptado la boleta.
+HTTP 202 significa que DTE persistió y recibió técnicamente la solicitud; no significa que el SII aceptó la boleta.
 
 ### Idempotencia
 
-- La clave es única dentro del cliente de integración autenticado.
-- Repetir la misma clave con el mismo contenido devuelve la operación ya creada; nunca crea otro DTE ni consume otro folio.
-- Repetir la misma clave con contenido distinto responde HTTP 409.
-- DTE debe persistir la clave y una huella del contenido de la solicitud en la misma transacción que crea la operación.
-- Un timeout del consumidor no autoriza a generar una clave nueva: debe consultar o reintentar con la clave original.
+- Clave única dentro del cliente de integración autenticado.
+- Misma clave y mismo contenido: devuelve operación existente, sin crear otro DTE ni consumir otro folio.
+- Misma clave y contenido distinto: HTTP 409.
+- Clave y huella de contenido se persisten atómicamente con la operación.
+- Ante timeout, FerreteríaFC consulta o reintenta con la misma clave.
 
-## 4. Solicitud de emisión v1.1
+## 4. Solicitud v1.2
 
-Ejemplo ilustrativo. Los identificadores corresponden al sistema origen, no a entidades tributarias de DTE.
+Ejemplo ilustrativo. Los identificadores son del sistema origen, no entidades tributarias DTE.
 
 ~~~json
 {
-  "contractVersion": "1.1",
+  "contractVersion": "1.2",
   "source": {
     "system": "FERRETERIA_FC",
     "documentId": 125,
@@ -105,71 +103,58 @@ Ejemplo ilustrativo. Los identificadores corresponden al sistema origen, no a en
       "productId": 10,
       "sku": "TOR-001",
       "description": "Tornillo para madera",
-      "quantity": 2,
+      "quantity": 1,
       "unitCode": "UN",
       "unitName": "Unidad",
       "unitPrice": 1190,
       "taxTreatment": "AFFECTED"
-    },
-    {
-      "sourceLineId": 9002,
-      "productId": 11,
-      "sku": "PRO-002",
-      "description": "Producto exento de ejemplo",
-      "quantity": 1,
-      "unitCode": "UN",
-      "unitName": "Unidad",
-      "unitPrice": 500,
-      "taxTreatment": "EXEMPT"
     }
   ],
   "commercialTotals": {
-    "totalAmount": 2880
+    "totalAmount": 1190
   }
 }
 ~~~
 
-### Definición de campos
+### Reglas de campos
 
 | Campo | Regla |
 |---|---|
-| contractVersion | Obligatorio. Versión del contrato. |
-| source.system | Código fijo del sistema consumidor registrado. |
-| source.documentId | ID inmutable del registro comercial en FerreteríaFC. |
-| source.internalNumber | Número visible interno; nunca es folio SII. |
-| source.sourceOrderId | Opcional; ID del pedido cuando existe. |
-| source.storeId | ID local de sucursal en FerreteríaFC; DTE lo resuelve mediante mapeo configurado. |
-| source.storeCode | Código local estable de sucursal, usado como validación adicional del mapeo. |
-| source.createdAt | Fecha/hora de origen ISO-8601 con offset. No determina la fecha oficial de emisión. |
-| document.type | 39 o 41. DTE valida coherencia con las líneas. |
-| document.priceBasis | GROSS si los precios incluyen IVA; NET si son valores netos. Obligatorio y explícito. |
-| document.currency | En esta versión solo CLP. |
-| receiver | Datos disponibles del receptor. Pueden ser nulos cuando las reglas del SII permitan una boleta sin identificación individual. DTE aplica las condiciones vigentes y no confía en una omisión que legalmente no corresponda. |
-| lines[].sourceLineId | ID estable de la línea comercial, si existe. |
-| lines[].productId / sku | Referencias de catálogo de FerreteríaFC; no son identificadores tributarios. |
-| lines[].description | Descripción histórica que se imprimirá en el documento. |
-| lines[].quantity | Mayor que cero; hasta 6 decimales en el contrato. |
-| lines[].unitCode / unitName | Código y descripción de la unidad vendida. |
-| lines[].unitPrice | Precio unitario en pesos chilenos enteros para esta primera versión. |
-| lines[].taxTreatment | AFFECTED o EXEMPT; clasificación histórica explícita de la línea. |
-| commercialTotals.totalAmount | Total comercial declarado en CLP, para contraste. DTE calcula el total tributario y rechaza diferencias fuera de la regla de redondeo acordada. |
+| contractVersion | Obligatorio, valor 1.2. |
+| source.system | Código del consumidor registrado en DTE. |
+| source.documentId | ID inmutable del registro comercial FerreteríaFC. |
+| source.internalNumber | Número interno visible; no es folio SII. |
+| source.sourceOrderId / sourceOrderNumber | Opcionales si la venta no proviene de pedido. |
+| source.storeId / storeCode | Sucursal origen; DTE la resuelve mediante mapeo autorizado. |
+| source.createdAt | Fecha/hora ISO-8601 con offset; no determina por sí sola la fecha oficial de emisión. |
+| document.type | Solo 39 en el flujo inicial. |
+| document.priceBasis | Siempre GROSS: los precios unitarios y totales enviados incluyen IVA. |
+| document.currency | Solo CLP. |
+| receiver | Datos disponibles del receptor; DTE aplica las reglas vigentes del SII para determinar cuáles son obligatorios. |
+| lines[].sourceLineId | Identificador estable de línea comercial. |
+| lines[].productId / sku | Referencias de catálogo de FerreteríaFC. |
+| lines[].description | Descripción histórica que se documentará. |
+| lines[].quantity | Mayor que cero; máximo 6 decimales en el contrato. |
+| lines[].unitCode / unitName | Código y nombre histórico de la unidad vendida. |
+| lines[].unitPrice | Precio unitario final, IVA incluido, en CLP entero. |
+| lines[].taxTreatment | Solo AFFECTED en la versión inicial. |
+| commercialTotals.totalAmount | Total comercial en CLP, usado para contraste. DTE calcula los montos tributarios. |
 
-### Reglas del tipo de documento
+### Reglas tributarias iniciales
 
-- Tipo 39 admite líneas afectas y exentas en la misma boleta.
-- Tipo 41 solo admite líneas exentas/no afectas.
-- DTE rechazará una boleta tipo 41 que contenga una línea AFFECTED.
-- DTE rechazará una solicitud con precio, cantidad, descripción o tratamiento tributario inválido.
-- DTE calcula neto, IVA, exento y total. No utilizará commercialTotals como fuente de verdad.
-- No se incluyen descuentos ni recargos en v1.1. Se agregarán solo con reglas tributarias y comerciales definidas.
+- El flujo inicial genera exclusivamente boletas tipo 39 afectas.
+- Todas las líneas deben venir clasificadas como AFFECTED. DTE rechazará EXEMPT o cualquier tratamiento desconocido en esta versión.
+- Ferretería-DTE interpreta unitPrice como precio final con IVA incluido y separa neto e IVA según las reglas de cálculo y redondeo vigentes.
+- Ejemplo: precio final $1.190 → neto $1.000 + IVA $190.
+- DTE recalcula neto, IVA y total. No utiliza commercialTotals como fuente de verdad.
+- No se incluyen descuentos, recargos ni impuestos adicionales en esta versión.
+- Tipo 41 y mezcla de líneas afectas/exentas quedan como ampliación futura, no deben activarse en FerreteríaFC ahora.
 
 ## 5. Respuesta de recepción
 
-Ejemplo de respuesta HTTP 202:
-
 ~~~json
 {
-  "contractVersion": "1.1",
+  "contractVersion": "1.2",
   "dteOperationId": "op_01JEXAMPLE",
   "status": "RECEIVED",
   "statusUrl": "/api/v1/boletas/op_01JEXAMPLE",
@@ -177,76 +162,87 @@ Ejemplo de respuesta HTTP 202:
 }
 ~~~
 
-Estados propuestos de la operación:
+HTTP 202 solo confirma recepción técnica persistida.
 
-- RECEIVED: solicitud persistida por DTE.
-- VALIDATING: validaciones tributarias y de configuración en curso.
-- REJECTED_VALIDATION: rechazada antes de emitir; se informa código y detalle.
-- PROCESSING: documento en preparación, asignación de folio, generación/firma o envío.
-- SII_PROCESSING: recibido por SII, aún sin resultado final.
+Estados DTE:
+- RECEIVED: solicitud persistida.
+- VALIDATING: validaciones en curso.
+- REJECTED_VALIDATION: rechazada antes de emitir.
+- PROCESSING: preparación, asignación de folio, generación/firma o envío.
+- SII_PROCESSING: recibida por SII, sin resultado final.
 - ACCEPTED_BY_SII: aceptación confirmada por SII.
 - REJECTED_BY_SII: rechazo confirmado por SII.
 
-La respuesta de consulta incluirá el estado, fechas relevantes, tipo DTE y folio cuando ya exista, además de código/motivo de rechazo cuando corresponda. Nunca informar ACCEPTED_BY_SII solo porque DTE aceptó la solicitud.
+La consulta incluye estado, fechas, tipo y folio cuando exista, además del código/motivo de rechazo. No se informa aceptación SII por la mera recepción de DTE.
 
 ## 6. Errores HTTP
 
-- 400: JSON inválido o campos estructuralmente incorrectos.
+- 400: JSON inválido o estructura incorrecta.
 - 401: token ausente, inválido o expirado.
-- 403: cliente autenticado sin permiso para el contribuyente/sucursal.
-- 409: clave idempotente reutilizada con contenido distinto o conflicto de operación.
-- 422: solicitud válida estructuralmente, pero incompatible con reglas tributarias/configuración.
+- 403: cliente sin permiso para contribuyente/sucursal.
+- 409: clave idempotente reutilizada con contenido distinto.
+- 422: datos incompatibles con reglas tributarias o configuración.
 - 429: límite de solicitudes.
-- 503: servicio temporalmente no disponible; el consumidor conserva la misma clave idempotente.
+- 503: servicio temporalmente no disponible; se conserva la misma clave para reintentar.
 
-Los errores usarán ProblemDetail (RFC 9457), con un código funcional estable y sin filtrar secretos ni datos privados innecesarios.
+Errores con ProblemDetail (RFC 9457), código funcional estable y sin exponer secretos.
 
-## 7. Estados en FerreteríaFC
+## 7. Pago, emisión y rechazo de pedidos
 
-El estado comercial y el tributario se mantienen separados.
+El pago y la emisión son procesos separados.
 
-- Comercial: REGISTERED, CANCELED.
-- Tributario local propuesto: NOT_SENT, PENDING, ACCEPTED, REJECTED.
+- FerreteríaFC solo habilita la acción «Emitir boleta» cuando el pedido/venta está pagado, vigente y tiene datos comerciales completos.
+- El primer flujo será manual mediante botón; marcar pagado no emite automáticamente.
+- Al solicitar emisión, FerreteríaFC guarda la clave idempotente y pasa el estado tributario a PENDING.
+- Si el pedido se rechaza antes de solicitar emisión, no se genera DTE.
+- Si la solicitud está en curso o su resultado es desconocido, FerreteríaFC debe consultar/reconciliar DTE. No puede crear una nueva solicitud ni asumir que no existe boleta.
+- Si el SII rechaza la boleta, se registra el rechazo y su motivo; no corresponde anular un documento que no fue aceptado.
+- Si el SII ya aceptó la boleta y después se rechaza/anula comercialmente el pedido, no se borra ni cancela localmente la boleta: se requiere el proceso tributario de anulación mediante nota de crédito electrónica.
+- La emisión de notas de crédito queda fuera del alcance de esta versión. FerreteríaFC debe bloquear la anulación silenciosa y dejar el caso identificado como pendiente de regularización tributaria.
 
-Mapeo:
-- NOT_SENT: aún no se solicitó emisión.
-- PENDING: DTE recibió la solicitud y no hay resultado final.
+Estados tributarios locales:
+- NOT_SENT: nunca solicitada.
+- PENDING: DTE recibió la solicitud o el resultado está pendiente.
 - ACCEPTED: DTE confirmó ACCEPTED_BY_SII.
-- REJECTED: DTE confirmó rechazo de validación o del SII; la interfaz debe distinguir el origen y mostrar el motivo.
+- REJECTED: rechazo confirmado; la interfaz distingue rechazo de validación y rechazo SII.
 
-FerreteríaFC guardará además dteOperationId, tipo DTE, folio, fecha de emisión, último estado consultado y detalle/código de rechazo. Estos datos no reemplazan el registro tributario completo que conserva DTE.
+FerreteríaFC conserva dteOperationId, clave idempotente, tipo DTE, folio, fecha, último estado y motivo/código de rechazo. El registro DTE completo permanece en Ferretería-DTE.
 
-No se puede anular localmente un registro cuando la solicitud tributaria ya fue iniciada. Las anulaciones tributarias y documentos de ajuste quedan fuera de este contrato inicial.
+## 8. Cambios requeridos en FerreteríaFC
 
-## 8. Datos que FerreteríaFC debe incorporar antes de integrar
+El modelo actual de CommercialInvoiceItem no conserva afectación tributaria ni todos los datos históricos necesarios. Antes de integrar se requiere:
 
-El modelo actual de CommercialInvoiceItem conserva descripción, cantidad, unidad, precio y total, pero no conserva afectación tributaria ni base del precio. Se requiere:
+1. Guardar taxTreatment AFFECTED como fotografía histórica de cada línea en este primer flujo.
+2. Guardar priceBasis GROSS en la operación/documento.
+3. Guardar unidad estable (código y nombre) como fotografía histórica.
+4. Asegurar identificador estable por línea.
+5. Persistir dteOperationId, clave idempotente, estado tributario y folio devuelto.
+6. Validar que los precios unitarios CLP sean enteros y que el total enviado coincida con el cálculo comercial.
+7. Exponer la acción de emisión solo cuando el pedido esté pagado y vigente.
+8. Impedir anulación comercial silenciosa si existe una boleta aceptada por SII.
 
-1. Clasificación tributaria por línea (AFFECTED / EXEMPT) persistida como fotografía histórica.
-2. Base del precio (GROSS / NET) explícita para la operación/documento.
-3. Unidad de medida estable (código y nombre) guardada como fotografía histórica.
-4. Identificador estable de cada línea comercial para auditoría/reconciliación.
-5. Persistencia del identificador de operación DTE y del estado tributario recibido.
-6. Validación de montos CLP enteros en esta primera versión, coherente con el motor de cálculo DTE actual.
-
-La sucursal no necesita almacenar el RUT emisor para construir el request. Su ID/código local se usa para el mapeo previamente configurado en DTE.
+La sucursal no necesita enviar ni almacenar el RUT emisor para construir el request. Su ID/código se utiliza para el mapeo autorizado en DTE.
 
 ## 9. Seguridad y trazabilidad
 
 - HTTPS obligatorio.
 - Credenciales de integración distintas de los JWT de usuarios del frontend.
-- Un cliente de integración solo puede operar sobre los contribuyentes y sucursales que DTE le haya autorizado.
-- No registrar tokens, claves privadas, CAF ni XML con datos sensibles en logs.
-- Guardar request original, huella, respuesta, timestamps y correlación de la operación con acceso restringido.
-- La asignación de folio debe ocurrir una sola vez y quedar trazada; un timeout nunca habilita a consumir otro folio para la misma solicitud.
+- El cliente solo opera sobre contribuyentes y sucursales autorizados.
+- No registrar tokens, claves privadas, CAF ni XML con datos sensibles.
+- Guardar request, huella, respuesta, timestamps y correlación con acceso restringido.
+- Folio asignado una sola vez y trazado; un timeout nunca habilita a consumir otro folio.
 
-## 10. Decisiones pendientes de negocio
+## 10. Configuración del contribuyente y pendientes
 
-No se deben resolver por suposición:
+La identidad tributaria del emisor (RUT, razón social, giro y domicilios tributarios) pertenece a la configuración del contribuyente en Ferretería-DTE, no al request de FerreteríaFC.
 
-1. Confirmar si los precios de venta actuales de FerreteríaFC son siempre valores finales con IVA incluido (GROSS) o si existen precios netos.
-2. Definir qué productos se venderán como exentos/no afectos y quién autoriza esa clasificación tributaria.
-3. Confirmar si las sucursales San Francisco y Sánchez operan bajo el mismo RUT emisor.
-4. Confirmar si el registro comercial actual puede tener líneas con precios unitarios decimales en CLP o si se restringirá a pesos enteros para emisión de boletas v1.
+Para desarrollo inicial se pueden suministrar valores de configuración mediante variables de entorno o un archivo externo no versionado. En el diseño multiempresa, la fuente persistente de verdad será la configuración de cada contribuyente en la base de datos DTE. Los certificados, claves privadas y secretos de integración siempre se gestionan como secretos, nunca como texto versionado.
 
-Hasta cerrar esas decisiones y configurar credenciales/mapeos, FerreteríaFC mantiene el estado tributario NOT_SENT. Este contrato no habilita por sí solo la emisión ante el SII.
+Pendientes antes de producción:
+1. Confirmar que San Francisco y Sánchez pertenecen al mismo RUT emisor o configurar contribuyentes separados.
+2. Confirmar el giro y domicilios tributarios oficiales.
+3. Incorporar clasificación afecta validada por el contribuyente para los productos.
+4. Verificar las reglas vigentes del SII para los datos del receptor.
+5. Configurar autenticación y mapeo de sucursales en DTE.
+
+Este contrato no habilita por sí solo emisión ante el SII.
